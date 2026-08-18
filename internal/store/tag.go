@@ -77,15 +77,19 @@ func (s *Store) AddTag(resource, tag string) error {
 		if err != nil {
 			return err
 		}
+		alreadyPresent := false
 		for _, t := range tags {
 			if t == tag {
-				return nil // idempotent
+				alreadyPresent = true
+				break
 			}
 		}
-		tags = append(tags, tag)
-		sort.Strings(tags)
-		if err := putTags(tx, resource, tags); err != nil {
-			return err
+		if !alreadyPresent {
+			tags = append(tags, tag)
+			sort.Strings(tags)
+			if err := putTags(tx, resource, tags); err != nil {
+				return err
+			}
 		}
 		// Update the tag->resources index.
 		resources, _, err := readTagIndex(tx, tag)
